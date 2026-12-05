@@ -1,5 +1,9 @@
 {
-  "appId": "com.velvetapp.mobile",
-  "appName": "velvet",
-  "webDir": "out"
+  "appId": "com.velvet.app",
+  "appName": "Velvet",
+  "webDir": "web-shell",
+  "server": {
+    "url": "https://your-deployed-web-url.com",
+    "cleartext": false
+  }
 }
