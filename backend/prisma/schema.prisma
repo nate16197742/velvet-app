@@ -24,6 +24,7 @@ model User {
   unlocks           PostUnlock[]
   likes             Like[]
   cryptoPayments    CryptoPayment[]
+  cardPayments      CardPayment[]
 }
 
 model Post {
@@ -92,4 +93,18 @@ model CryptoPayment {
   status      String   @default("PENDING") // PENDING | CONFIRMED | FAILED
   checkoutUrl String?
   createdAt   DateTime @default(now())
+}
+
+model CardPayment {
+  id              String   @id @default(uuid())
+  orderId         String   @unique
+  stripeSessionId String?  @unique
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentType     String   // "PPV" | "SUB"
+  targetId        String   // postId or creatorId
+  amountUsd       Float
+  status          String   @default("PENDING") // PENDING | CONFIRMED | FAILED
+  checkoutUrl     String?
+  createdAt       DateTime @default(now())
 }
