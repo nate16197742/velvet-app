@@ -11,6 +11,6 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
     },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Request failed");
+  if (!res.ok) throw new Error(data.error || "Something went wrong");
   return data;
 }
