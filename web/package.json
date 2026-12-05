@@ -11,12 +11,12 @@
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0",
     "lucide-react": "^0.460.0",
-    "next": "14.2.18",
+    "next": "^16.5.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.0",
+    "@capacitor/cli": "^9.1.0",
     "@types/node": "^22.0.0",
     "@types/react": "^18.3.12",
     "autoprefixer": "^10.4.20",

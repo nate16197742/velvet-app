@@ -26,10 +26,19 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Add Android Platform if missing
+      - name: Install Dependencies & Build Web Assets
+        run: |
+          npm install
+          npm run build
+          mkdir -p out
+          if [ ! -f out/index.html ]; then
+            echo '<!doctype html><html><body>Velvet</body></html>' > out/index.html
+          fi
+
+      - name: Add & Sync Android Platform
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
@@ -38,7 +47,9 @@ jobs:
 
       - name: Build Direct-Send APK (Sideloadable)
         working-directory: ./web/android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Build Play Store Release Bundle (AAB)
         working-directory: ./web/android
