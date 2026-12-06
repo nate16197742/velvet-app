@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -18,16 +22,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
-          java-version: "17"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+          java-version: "21"
 
       - name: Install Dependencies & Build Web Assets
         run: |
@@ -44,6 +45,7 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          find android -name "build.gradle*" -exec sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" {} +
 
       - name: Build Direct-Send APK (Sideloadable)
         working-directory: ./web/android
