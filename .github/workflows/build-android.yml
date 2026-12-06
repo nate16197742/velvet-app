@@ -44,10 +44,10 @@ jobs:
 
       - name: Add & Sync Android Platform
         run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
+          rm -rf android
+          npx cap add android
           npx cap sync android
+          ls -la android
           find android -name "build.gradle*" -exec sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" {} +
 
       - name: Build Direct-Send APK (Sideloadable)
