@@ -30,6 +30,9 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Dependencies & Build Web Assets
         run: |
           npm install
@@ -49,13 +52,11 @@ jobs:
 
       - name: Build Direct-Send APK (Sideloadable)
         working-directory: ./web/android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Build Play Store Release Bundle (AAB)
         working-directory: ./web/android
-        run: ./gradlew bundleRelease
+        run: gradle bundleRelease
 
       - name: Upload Velvet APK & AAB Artifacts
         uses: actions/upload-artifact@v4
