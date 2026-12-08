@@ -1,5 +1,8 @@
 {
   "appId": "com.velvet.creatorapp",
   "appName": "Velvet",
-  "webDir": "out"
+  "webDir": "out",
+  "server": {
+    "cleartext": true
+  }
 }
