@@ -70,7 +70,6 @@ router.post("/checkout", requireAuth, async (req: AuthRequest, res) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: isSub ? "subscription" : "payment",
-      payment_method_types: ["card"],
       line_items: [
         {
           price_data: {
@@ -144,7 +143,7 @@ router.post("/sandbox-confirm/:orderId", requireAuth, async (req: AuthRequest, r
   if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_SECRET_KEY.startsWith("sk_test_your")) {
     return res.status(403).json({ error: "Sandbox confirmation disabled in production" });
   }
-  await fulfillCardOrder(req.params.orderId);
+  await fulfillCardOrder(String(req.params.orderId));
   res.json({ success: true });
 });
 

@@ -47,6 +47,7 @@ jobs:
           rm -rf android
           npx cap add android
           npx cap sync android
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
           find android node_modules/@capacitor -name "build.gradle*" -exec sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" {} +
 
       - name: Build Direct-Send APK (Sideloadable)

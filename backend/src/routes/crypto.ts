@@ -127,7 +127,7 @@ router.post("/sandbox-confirm/:orderId", requireAuth, async (req: AuthRequest, r
   if (process.env.NOWPAYMENTS_API_KEY && process.env.NOWPAYMENTS_API_KEY !== "your-nowpayments-api-key") {
     return res.status(403).json({ error: "Sandbox confirmation disabled in production" });
   }
-  await fulfillOrder(req.params.orderId);
+  await fulfillOrder(String(req.params.orderId));
   res.json({ success: true });
 });
 

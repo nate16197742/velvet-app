@@ -91,14 +91,14 @@ router.post("/", requireAuth, requireCreator, async (req: AuthRequest, res) => {
 router.post("/:id/like", requireAuth, async (req: AuthRequest, res) => {
   try {
     const existing = await prisma.like.findUnique({
-      where: { userId_postId: { userId: req.user!.id, postId: req.params.id } },
+      where: { userId_postId: { userId: req.user!.id, postId: String(req.params.id) } },
     });
     if (existing) {
       await prisma.like.delete({ where: { id: existing.id } });
       return res.json({ liked: false });
     }
     await prisma.like.create({
-      data: { userId: req.user!.id, postId: req.params.id },
+      data: { userId: req.user!.id, postId: String(req.params.id) },
     });
     res.json({ liked: true });
   } catch {

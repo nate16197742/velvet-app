@@ -14,7 +14,7 @@ const PORT = process.env.PORT || 4000;
 
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:3000",
+    origin: true,
     credentials: true,
   })
 );
@@ -31,6 +31,6 @@ app.use("/crypto", cryptoRoutes);
 app.use("/card", cardRoutes);
 app.use("/ai", aiRoutes);
 
-app.listen(PORT, () => {
-  console.log(`Velvet backend running on http://localhost:${PORT}`);
+app.listen(Number(PORT), "0.0.0.0", () => {
+  console.log(`Velvet backend running on http://0.0.0.0:${PORT}`);
 });
