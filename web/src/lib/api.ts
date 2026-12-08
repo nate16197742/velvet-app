@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:4000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:4001";
 
 export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
