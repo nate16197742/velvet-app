@@ -9,8 +9,13 @@ import aiRoutes from "./routes/ai";
 
 dotenv.config();
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is not set. Copy backend/.env.example to backend/.env and set JWT_SECRET.");
+  process.exit(1);
+}
+
 const app = express();
-const PORT = process.env.PORT || 4000;
+const PORT = process.env.PORT || 4002;
 
 app.use(
   cors({

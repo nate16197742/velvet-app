@@ -1,9 +1,8 @@
 name: Build Velvet Android APK & Play Store AAB
 
+# Manual only: pushes to main deploy the website and must not fail on Android builds.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 env:
   ANDROID_HOME: /usr/local/lib/android/sdk
@@ -34,8 +33,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Install Dependencies & Build Web Assets
+        env:
+          # Set repository variable VELVET_API_URL to your public backend URL.
+          NEXT_PUBLIC_API_URL: ${{ vars.VELVET_API_URL || 'http://127.0.0.1:4002' }}
         run: |
-          npm install
+          npm ci
           npm run build
           mkdir -p out
           if [ ! -f out/index.html ]; then
@@ -62,6 +64,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: velvet-android-builds
+          if-no-files-found: warn
           path: |
             web/android/app/build/outputs/apk/debug/app-debug.apk
-            web/android/app/build/outputs/bundle/release/app-release.aab
+            web/android/app/build/outputs/bundle/release/*.aab

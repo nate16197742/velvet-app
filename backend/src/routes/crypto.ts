@@ -2,9 +2,21 @@ import { Router } from "express";
 import crypto from "crypto";
 import { PrismaClient } from "@prisma/client";
 import { requireAuth, AuthRequest } from "../middleware/auth";
+import { resolvePayment, PricingError } from "../utils/pricing";
 
 const router = Router();
 const prisma = new PrismaClient();
+
+const ALLOWED_CURRENCIES = ["usdcbase", "usdttrc20", "btc", "eth", "sol"];
+
+function isCryptoSandbox() {
+  const key = process.env.NOWPAYMENTS_API_KEY;
+  return !key || key === "your-nowpayments-api-key";
+}
+
+function frontendUrl() {
+  return process.env.FRONTEND_URL || "http://localhost:3000";
+}
 
 async function fulfillOrder(orderId: string) {
   const payment = await prisma.cryptoPayment.findUnique({ where: { orderId } });
@@ -35,7 +47,13 @@ async function fulfillOrder(orderId: string) {
 // POST /crypto/checkout - Create crypto invoice (NOWPayments default, 300+ coins, 0.5% fee)
 router.post("/checkout", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const { paymentType, targetId, amountUsd, currency = "usdcbase", title } = req.body;
+    const { paymentType, targetId, currency = "usdcbase", title } = req.body;
+    const coin = String(currency).toLowerCase();
+    if (!ALLOWED_CURRENCIES.includes(coin)) {
+      return res.status(400).json({ error: "Unsupported currency" });
+    }
+
+    const pricing = await resolvePayment(prisma, paymentType, targetId);
     const userId = req.user!.id;
     const orderId = `velvet_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
 
@@ -43,20 +61,21 @@ router.post("/checkout", requireAuth, async (req: AuthRequest, res) => {
       data: {
         orderId,
         userId,
-        paymentType,
-        targetId,
-        amountUsd: Number(amountUsd),
-        currency: currency.toUpperCase(),
+        paymentType: pricing.paymentType,
+        targetId: pricing.targetId,
+        amountUsd: pricing.amountUsd,
+        currency: coin.toUpperCase(),
         status: "PENDING",
       },
     });
 
     // If API key is not configured yet, return a local demo confirmation URL
-    if (!process.env.NOWPAYMENTS_API_KEY || process.env.NOWPAYMENTS_API_KEY === "your-nowpayments-api-key") {
+    if (isCryptoSandbox()) {
       return res.json({
         orderId: payment.orderId,
         mode: "SANDBOX",
-        checkoutUrl: `${process.env.FRONTEND_URL}/feed?demo_confirm_order=${payment.orderId}`,
+        amountUsd: pricing.amountUsd,
+        checkoutUrl: `${frontendUrl()}/feed?demo_confirm_order=${payment.orderId}`,
       });
     }
 
@@ -67,25 +86,34 @@ router.post("/checkout", requireAuth, async (req: AuthRequest, res) => {
         "x-api-key": process.env.NOWPAYMENTS_API_KEY!,
       },
       body: JSON.stringify({
-        price_amount: Number(amountUsd),
+        price_amount: pricing.amountUsd,
         price_currency: "usd",
-        pay_currency: currency.toLowerCase(),
+        pay_currency: coin,
         ipn_callback_url: `${process.env.PUBLIC_BACKEND_URL}/crypto/webhook`,
         order_id: orderId,
-        order_description: title || `Velvet ${paymentType} Access`,
-        success_url: `${process.env.FRONTEND_URL}/feed?paid=true`,
-        cancel_url: `${process.env.FRONTEND_URL}/feed?canceled=true`,
+        order_description: title || `Velvet ${pricing.paymentType} Access`,
+        success_url: `${frontendUrl()}/feed?paid=true`,
+        cancel_url: `${frontendUrl()}/feed?canceled=true`,
       }),
     });
 
-    const invoice = await npRes.json();
+    const invoice: any = await npRes.json().catch(() => ({}));
+    if (!npRes.ok || !invoice.invoice_url) {
+      console.error("NOWPayments invoice error:", invoice);
+      await prisma.cryptoPayment.update({ where: { orderId }, data: { status: "FAILED" } });
+      return res.status(502).json({ error: "Failed to create crypto payment invoice" });
+    }
+
     await prisma.cryptoPayment.update({
       where: { orderId },
       data: { checkoutUrl: invoice.invoice_url },
     });
 
-    res.json({ orderId, mode: "LIVE", checkoutUrl: invoice.invoice_url });
+    res.json({ orderId, mode: "LIVE", amountUsd: pricing.amountUsd, checkoutUrl: invoice.invoice_url });
   } catch (err) {
+    if (err instanceof PricingError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     console.error("Crypto checkout error:", err);
     res.status(500).json({ error: "Failed to create crypto payment invoice" });
   }
@@ -94,22 +122,31 @@ router.post("/checkout", requireAuth, async (req: AuthRequest, res) => {
 // POST /crypto/webhook - IPN Callback from NOWPayments
 router.post("/webhook", async (req, res) => {
   try {
-    const signature = req.headers["x-nowpayments-sig"] as string;
-    if (process.env.NOWPAYMENTS_IPN_SECRET && signature) {
-      const sorted = Object.keys(req.body)
-        .sort()
-        .reduce((acc: any, key) => {
-          acc[key] = req.body[key];
-          return acc;
-        }, {});
-      const hmac = crypto
-        .createHmac("sha512", process.env.NOWPAYMENTS_IPN_SECRET)
-        .update(JSON.stringify(sorted))
-        .digest("hex");
+    const ipnSecret = process.env.NOWPAYMENTS_IPN_SECRET;
+    if (!ipnSecret) {
+      return res.status(400).send("Crypto IPN secret is not configured");
+    }
 
-      if (hmac !== signature) {
-        return res.status(401).send("Invalid IPN signature");
-      }
+    const signature = req.headers["x-nowpayments-sig"] as string | undefined;
+    if (!signature) {
+      return res.status(401).send("Missing IPN signature");
+    }
+
+    const sorted = Object.keys(req.body)
+      .sort()
+      .reduce((acc: any, key) => {
+        acc[key] = req.body[key];
+        return acc;
+      }, {});
+    const hmac = crypto
+      .createHmac("sha512", ipnSecret)
+      .update(JSON.stringify(sorted))
+      .digest("hex");
+
+    const sigBuf = Buffer.from(signature);
+    const hmacBuf = Buffer.from(hmac);
+    if (sigBuf.length !== hmacBuf.length || !crypto.timingSafeEqual(sigBuf, hmacBuf)) {
+      return res.status(401).send("Invalid IPN signature");
     }
 
     const { payment_status, order_id } = req.body;
@@ -122,12 +159,18 @@ router.post("/webhook", async (req, res) => {
   }
 });
 
-// POST /crypto/sandbox-confirm - Instant unlock when testing without live API keys
+// POST /crypto/sandbox-confirm/:orderId - Instant unlock when testing without live API keys
 router.post("/sandbox-confirm/:orderId", requireAuth, async (req: AuthRequest, res) => {
-  if (process.env.NOWPAYMENTS_API_KEY && process.env.NOWPAYMENTS_API_KEY !== "your-nowpayments-api-key") {
+  if (!isCryptoSandbox()) {
     return res.status(403).json({ error: "Sandbox confirmation disabled in production" });
   }
-  await fulfillOrder(String(req.params.orderId));
+
+  const payment = await prisma.cryptoPayment.findUnique({ where: { orderId: String(req.params.orderId) } });
+  if (!payment || payment.userId !== req.user!.id) {
+    return res.status(404).json({ error: "Order not found" });
+  }
+
+  await fulfillOrder(payment.orderId);
   res.json({ success: true });
 });
 

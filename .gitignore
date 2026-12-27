@@ -9,3 +9,7 @@ android/
 web/android/
 *.apk
 *.aab
+
+# Local databases
+*.db
+*.db-journal
