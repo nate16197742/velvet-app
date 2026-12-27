@@ -37,7 +37,9 @@ jobs:
 
       - name: Build static site for GitHub Pages
         env:
-          NEXT_PUBLIC_BASE_PATH: /velvet-app
+          # Empty on a custom domain. Set repo variable VELVET_BASE_PATH to /velvet-app
+          # if you ever serve the site from the project subpath again.
+          NEXT_PUBLIC_BASE_PATH: ${{ vars.VELVET_BASE_PATH }}
           # Set repository variable VELVET_API_URL to your public backend URL.
           NEXT_PUBLIC_API_URL: ${{ vars.VELVET_API_URL || 'http://127.0.0.1:4002' }}
         run: |
