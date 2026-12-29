@@ -1,0 +1,17 @@
+name: Reset Pages settings
+on:
+  workflow_dispatch:
+permissions:
+  pages: write
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update Pages site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X PUT "https://api.github.com/repos/${{ github.repository }}/pages" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -d '{"build_type":"workflow","cname":"terrohub.com","https_enforced":false}' | head -c 2000
