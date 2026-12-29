@@ -1,0 +1,16 @@
+{
+  "url": "https://api.github.com/repos/nate16197742/velvet-app/pages",
+  "status": null,
+  "cname": null,
+  "custom_404": false,
+  "html_url": "https://nate16197742.github.io/velvet-app/",
+  "build_type": "workflow",
+  "source": {
+    "branch": "main",
+    "path": "/"
+  },
+  "public": true,
+  "protected_domain_state": null,
+  "pending_domain_unverified_at": null,
+  "https_enforced": true
+}
