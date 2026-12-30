@@ -1,9 +1,17 @@
 services:
+  # Velvet API: Express + Prisma + SQLite.
   - type: web
     name: velvet-api-terrohub
     runtime: node
     plan: free
     rootDir: backend
+    healthCheckPath: /health
+    # Free services have an ephemeral filesystem, so this build command creates
+    # the SQLite database during each build. The database resets when the
+    # service redeploys, restarts, or spins down.
+    # To keep data: use a paid plan, attach a disk at /data, set
+    # DATABASE_URL=file:/data/velvet.db, and move `prisma db push` to
+    # preDeployCommand (disks are not mounted during builds).
     buildCommand: npm ci --include=dev && npx prisma generate && npx prisma db push --skip-generate && npm run build
     startCommand: npm start
     envVars:
@@ -14,6 +22,23 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_URL
-        value: "https://terrohub.com"
+        value: "https://velvet-web-terrohub.onrender.com"
       - key: PUBLIC_BACKEND_URL
         value: "https://velvet-api-terrohub.onrender.com"
+
+  # Velvet website: Next.js static export (landing, login, register, feed, AI Studio).
+  - type: web
+    name: velvet-web-terrohub
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./out
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Baked into the static site at build time.
+      - key: NEXT_PUBLIC_API_URL
+        value: "https://velvet-api-terrohub.onrender.com"
+      # Render serves the site at the domain root.
+      - key: NEXT_PUBLIC_BASE_PATH
+        value: ""
