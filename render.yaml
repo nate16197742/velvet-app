@@ -1,24 +1,25 @@
 services:
-  # Velvet API: Express + Prisma + SQLite.
+  # Velvet API: Express + Prisma + SQLite on a persistent disk.
   - type: web
     name: velvet-api-terrohub
     runtime: node
-    plan: free
+    # Paid Starter plan (0.5 CPU, 512 MB). Persistent disks require a paid plan.
+    plan: 0.5c-512mb
     rootDir: backend
     healthCheckPath: /health
-    # Free services have an ephemeral filesystem, so this build command creates
-    # the SQLite database during each build. The database resets when the
-    # service redeploys, restarts, or spins down.
-    # To keep data: use a paid plan, attach a disk at /data, set
-    # DATABASE_URL=file:/data/velvet.db, and move `prisma db push` to
-    # preDeployCommand (disks are not mounted during builds).
-    buildCommand: npm ci --include=dev && npx prisma generate && npx prisma db push --skip-generate && npm run build
-    startCommand: npm start
+    # Render does not mount disks during builds or pre-deploy commands, so the
+    # schema is pushed when the service starts, before the API listens.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma db push --skip-generate && npm start
+    disk:
+      name: velvet-data
+      mountPath: /data
+      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: DATABASE_URL
-        value: "file:./prod.db"
+        value: "file:/data/velvet.db"
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_URL
