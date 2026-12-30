@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: velvet-api-terrohub
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npx prisma generate && npx prisma db push --skip-generate && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        value: "file:./prod.db"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: "https://terrohub.com"
+      - key: PUBLIC_BACKEND_URL
+        value: "https://velvet-api-terrohub.onrender.com"
