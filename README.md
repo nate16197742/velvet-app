@@ -65,7 +65,7 @@ Optional (leave empty for sandbox mode):
 
 ### Hosts
 
-- **Render:** New Web Service from this repo, Root Directory `backend`. Build: `npm install && npx prisma generate && npm run build && npx prisma db push`. Start: `npm start`. Add a Persistent Disk mounted at `/data` and set `DATABASE_URL=file:/data/velvet.db`. Set the env vars above. Render sets `PORT`.
+- **Render:** The repo has a Blueprint (`render.yaml`) with two services: the API (`velvet-api-terrohub`, directory `backend`) and the website (`velvet-web-terrohub`, static export of `web/`). Open `https://render.com/deploy?repo=https://github.com/nate16197742/velvet-app`, sign in to Render, and click **Apply**. The API is at `https://velvet-api-terrohub.onrender.com` and the website is at `https://velvet-web-terrohub.onrender.com`. The Blueprint uses free plans, so the SQLite database resets when the API redeploys, restarts, or spins down. To keep data, use a paid API plan and attach a persistent disk at `/data` with `DATABASE_URL=file:/data/velvet.db`. Disks are not mounted during builds, so on a paid service move `npx prisma db push --skip-generate` from `buildCommand` to `preDeployCommand`. Add optional keys (`GEMINI_API_KEY`, Stripe, NOWPayments) in the Render dashboard.
 - **Railway:** New service from this repo, Root Directory `backend`. Add a Volume at `/data` and set `DATABASE_URL=file:/data/velvet.db`. Build: `npm install && npx prisma generate && npm run build && npx prisma db push`. Start: `npm start`.
 - **Fly.io:** Add a volume (`fly volumes create velvet_data --size 1`), mount it at `/data`, set `DATABASE_URL=file:/data/velvet.db`, and run `npx prisma db push` as a release command.
 
