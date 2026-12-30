@@ -25,7 +25,7 @@ Frontend (new terminal):
 
 ```bash
 cd web
-cp .env.example .env.local  # optional; defaults to http://127.0.0.1:4002
+cp .env.example .env.local  # optional; dev mode defaults to http://127.0.0.1:4002
 npm install
 npm run dev                 # http://localhost:3000
 ```
@@ -100,7 +100,7 @@ One-time setup on GitHub:
 2. Repo Settings -> Secrets and variables -> Actions -> Variables -> New variable `VELVET_API_URL` = your public backend URL (for example `https://velvet-api.onrender.com`).
 3. Push to `main` or run the **Deploy Velvet Web to GitHub Pages** workflow by hand.
 
-Without `VELVET_API_URL`, the built site points at `http://127.0.0.1:4002` and will not work for public visitors.
+Without `VELVET_API_URL`, the built site does not call localhost. It shows a red setup banner on every page and the workflow adds a warning to the run summary. Set the variable, then re-run the workflow.
 
 Build-time web variables (see `web/.env.example`):
 - `NEXT_PUBLIC_API_URL` — backend URL baked into the site.

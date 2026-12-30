@@ -35,13 +35,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check API URL
+        env:
+          VELVET_API_URL: ${{ vars.VELVET_API_URL }}
+        run: |
+          if [ -z "$VELVET_API_URL" ]; then
+            echo "::warning::Repository variable VELVET_API_URL is not set. The built site shows a setup error until you set it and re-run this workflow."
+            {
+              echo "### VELVET_API_URL is not set"
+              echo ""
+              echo "The site was built without an API address. Every page shows a setup error."
+              echo "Set the repository variable VELVET_API_URL to your public backend URL, then re-run this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "API URL: $VELVET_API_URL"
+          fi
+
       - name: Build static site for GitHub Pages
         env:
-          # Empty on a custom domain. Set repo variable VELVET_BASE_PATH to /velvet-app
-          # if you ever serve the site from the project subpath again.
-          NEXT_PUBLIC_BASE_PATH: ${{ vars.VELVET_BASE_PATH }}
+          NEXT_PUBLIC_BASE_PATH: /velvet-app
           # Set repository variable VELVET_API_URL to your public backend URL.
-          NEXT_PUBLIC_API_URL: ${{ vars.VELVET_API_URL || 'http://127.0.0.1:4002' }}
+          # If it is missing, the site shows a clear setup error instead of calling localhost.
+          NEXT_PUBLIC_API_URL: ${{ vars.VELVET_API_URL }}
         run: |
           npm run build
           touch out/.nojekyll
